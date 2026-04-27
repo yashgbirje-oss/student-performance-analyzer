@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Card — {{ student.name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a; --surface: #0f1526; --card: #141c30; --card2: #18213a;
+      --border: #1e2a44; --border2: #253452;
+      --accent: #4f8ef7; --accent2: #a78bfa; --success: #34d399;
+      --warn: #fbbf24; --danger: #f87171; --orange: #fb923c;
+      --text: #e2e8f0; --muted: #64748b;
+    }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif; min-height: 100vh;
+    }
+
+    /* ── No-print topbar ── */
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn {
+      padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: none; display: flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn-print { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+    .btn-print:hover { opacity: .88; }
+    .btn-back  { background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+    .btn-back:hover { color: var(--text); }
+
+    /* ── Card wrapper ── */
+    .rc-wrap { max-width: 760px; margin: 36px auto; padding: 0 20px 60px; }
+
+    /* ── Header ── */
+    .rc-header {
+      background: linear-gradient(135deg, #0f1a35 0%, #131b33 60%, #111828 100%);
+      border: 1px solid var(--border2); border-radius: 20px;
+      padding: 36px; margin-bottom: 20px;
+      position: relative; overflow: hidden;
+    }
+    .rc-header::before {
+      content: '';
+      position: absolute; top: -60px; right: -60px;
+      width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(79,142,247,.18) 0%, transparent 70%);
+    }
+    .rc-school { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
+    .rc-title  { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+    .rc-name   { font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+
+    .rc-meta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+    .rc-meta-item {
+      background: rgba(255,255,255,.04); border: 1px solid var(--border2);
+      border-radius: 9px; padding: 9px 14px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .rc-meta-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .rc-meta-val   { font-size: 15px; font-weight: 700; font-family: 'Syne', sans-serif; }
+
+    .rc-status {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 14px; border-radius: 100px;
+      font-size: 12px; font-weight: 600;
+      margin-top: 18px;
+    }
+    .rc-status.pass { background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.25); color: var(--success); }
+    .rc-status.fail { background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.25); color: var(--danger); }
+    .rc-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+      color: var(--muted); font-weight: 600;
+      margin: 24px 0 12px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Subject bars ── */
+    .subject-list { display: flex; flex-direction: column; gap: 12px; }
+    .sub-row { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
+    .sub-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .sub-name { font-size: 13px; font-weight: 600; }
+    .sub-right { display: flex; align-items: center; gap: 12px; }
+    .sub-mark { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; }
+    .sub-rank { font-size: 11px; color: var(--muted); }
+    .bar-bg { height: 7px; background: var(--card2); border-radius: 100px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 100px; transition: width .6s ease; }
+    .bar-avg-line {
+      position: absolute; top: 0; bottom: 0; width: 2px;
+      background: rgba(167,139,250,.6); border-radius: 2px;
+    }
+    .sub-footer { display: flex; justify-content: space-between; margin-top: 6px; }
+    .sub-footer span { font-size: 11px; color: var(--muted); }
+
+    /* ── Summary stats row ── */
+    .summary-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
+    .sum-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 4px; text-align: center;
+    }
+    .sum-icon { font-size: 20px; margin-bottom: 2px; }
+    .sum-label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .sum-val { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+
+    /* ── Remarks ── */
+    .remarks-card {
+      background: var(--card); border: 1px solid var(--border2); border-radius: 14px;
+      padding: 20px; margin-top: 20px;
+    }
+    .remarks-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .remarks-text  { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background: #fff; color: #000; }
+      .topbar, .btn-row { display: none !important; }
+      :root {
+        --bg: #fff; --surface: #f8f9fa; --card: #f1f5f9; --card2: #e2e8f0;
+        --border: #cbd5e1; --border2: #94a3b8;
+        --accent: #2563eb; --accent2: #7c3aed; --success: #16a34a;
+        --warn: #d97706; --danger: #dc2626; --text: #0f172a; --muted: #64748b;
+      }
+      .rc-wrap { max-width: 100%; margin: 0; padding: 20px; }
+      .rc-header { background: #f1f5f9 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">🪪 Student Report Card</div>
+  <div class="btn-row">
+    <a href="javascript:history.back()" class="btn btn-back">← Back</a>
+    <button class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+  </div>
+</div>
+
+<div class="rc-wrap">
+
+  <!-- ── Header ── -->
+  <div class="rc-header">
+    <div class="rc-school">Student Performance Analyzer · Academic Report</div>
+    <div class="rc-title">Report Card</div>
+    <div class="rc-name">{{ student.name }}</div>
+
+    <div class="rc-meta">
+      {% if student.grade %}
+      <div class="rc-meta-item">
+        <span class="rc-meta-label">Grade</span>
+        <span class="rc-meta-val">{{ student.grade }}</span>
+      </div>
+      {% endif %}
+      {% if student.class_rank %}
+      <div class="rc-meta-item">
+        <span class="rc-meta-label">Class Rank</span>
+        <span class="rc-meta-val">{{ student.class_rank }} / {{ student.total_stu }}</span>
+      </div>
+      {% endif %}
+      {% if student.total is not none %}
+      <div class="rc-meta-item">
+        <span class="rc-meta-label">Total Marks</span>
+        <span class="rc-meta-val">{{ student.total }}</span>
+      </div>
+      {% endif %}
+      {% if student.avg_total is not none %}
+      <div class="rc-meta-item">
+        <span class="rc-meta-label">Class Average</span>
+        <span class="rc-meta-val">{{ student.avg_total }}</span>
+      </div>
+      {% endif %}
+      {% if student.attendance is not none %}
+      <div class="rc-meta-item">
+        <span class="rc-meta-label">{{ 'SGPI' if is_complex else 'Attendance' }}</span>
+        <span class="rc-meta-val" style="color: {{ 'var(--success)' if (is_complex and student.attendance >= 6.0) or (not is_complex and student.attendance >= 75) else 'var(--danger)' }}">
+          {{ student.attendance }}{{ '' if is_complex else '%' }}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="rc-status {{ 'pass' if student.pass else 'fail' }}">
+      <span class="rc-status-dot"></span>
+      {% if student.pass %}PASSED — Well Done!{% else %}NEEDS IMPROVEMENT{% endif %}
+    </div>
+  </div>
+
+  <!-- ── Summary cards ── -->
+  {% if student.subjects %}
+  <div class="section-label">📊 Subject-wise Performance</div>
+  <div class="subject-list">
+    {% for sub in student.subjects %}
+    {% set pct = (sub.mark / sub.max * 100) | int %}
+    {% set avg_pct = (sub.avg / sub.max * 100) | int %}
+    {% set color = 'var(--success)' if pct >= 75 else 'var(--warn)' if pct >= 50 else 'var(--danger)' %}
+    <div class="sub-row">
+      <div class="sub-top">
+        <div class="sub-name">{{ sub.name }}</div>
+        <div class="sub-right">
+          <span class="sub-rank">Rank {{ sub.rank }}</span>
+          <span class="sub-mark" style="color: {{ color }}">{{ sub.mark }}<span style="font-size:12px;color:var(--muted);font-weight:400"> / {{ sub.max }}</span></span>
+        </div>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" style="width: {{ pct }}%; background: {{ color }}"></div>
+        <div class="bar-avg-line" style="left: {{ avg_pct }}%"></div>
+      </div>
+      <div class="sub-footer">
+        <span>Score: {{ pct }}%</span>
+        <span style="color:var(--accent2)">▏ Class avg: {{ sub.avg }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ── Remarks ── -->
+  <div class="remarks-card">
+    <div class="remarks-title">📝 Teacher's Remarks</div>
+    <div class="remarks-text">
+      {% if student.pass %}
+        {% if student.class_rank and student.class_rank <= 3 %}
+          Exceptional performance! {{ student.name }} is among the top 3 students in the class.
+          Continue this outstanding work and maintain the high standard of academic excellence.
+        {% elif student.class_rank and student.class_rank <= (student.total_stu / 4) | int %}
+          Very good performance. {{ student.name }} is in the top 25% of the class.
+          Keep up the focused effort and aim for even higher marks next term.
+        {% else %}
+          Satisfactory performance. {{ student.name }} has met the passing criteria.
+          There is room for improvement, particularly in weaker subjects. Stay consistent and seek help when needed.
+        {% endif %}
+      {% else %}
+        {{ student.name }} requires immediate academic support. Marks are below the passing threshold of 40.
+        {% if student.attendance is not none and student.attendance < 75 %}
+          Additionally, attendance ({{ student.attendance }}{{ '' if is_complex else '%' }}) is below the required 75% — regular attendance is crucial for academic success.
+        {% endif %}
+        Please schedule a meeting with the teacher for a personal improvement plan.
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

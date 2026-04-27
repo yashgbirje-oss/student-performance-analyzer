@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0a0e1a;
+      --surface: #0f1526;
+      --card:    #141c30;
+      --border:  #1e2a44;
+      --accent:  #4f8ef7;
+      --accent2: #a78bfa;
+      --success: #34d399;
+      --warn:    #fbbf24;
+      --text:    #e2e8f0;
+      --muted:   #64748b;
+      --glow:    rgba(79,142,247,0.18);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── animated mesh background ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 15% 20%, rgba(79,142,247,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 85% 70%, rgba(167,139,250,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 30% at 60% 10%, rgba(52,211,153,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── grid dots ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: radial-gradient(circle, rgba(79,142,247,0.15) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+    }
+
+    .page {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* ── badge ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(79,142,247,0.1);
+      border: 1px solid rgba(79,142,247,0.25);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px; font-weight: 500; letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%; background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      animation: pulse 2s ease infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(0.8)} }
+
+    /* ── heading ── */
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.08;
+      text-align: center;
+      letter-spacing: -0.02em;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    .hero-title .line1 { display: block; color: var(--text); }
+    .hero-title .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin-top: 18px;
+      font-size: 1rem; color: var(--muted); text-align: center;
+      max-width: 440px; line-height: 1.65;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    /* ── feature pills ── */
+    .features {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      margin-top: 28px;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+    .feature-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text);
+      font-weight: 500;
+    }
+    .feature-pill .icon { font-size: 14px; }
+
+    /* ── upload card ── */
+    .upload-card {
+      margin-top: 44px;
+      width: 100%; max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 36px 32px;
+      box-shadow: 0 0 0 1px rgba(79,142,247,0.05), 0 24px 64px rgba(0,0,0,0.4);
+      animation: fadeUp 0.6s 0.35s ease both;
+    }
+
+    .card-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.15rem; font-weight: 700; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .card-desc { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    /* ── drop zone ── */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s;
+      background: rgba(79,142,247,0.02);
+    }
+    .drop-zone:hover, .drop-zone.dragging {
+      border-color: var(--accent);
+      background: rgba(79,142,247,0.06);
+    }
+    .drop-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(79,142,247,0.12);
+      border: 1px solid rgba(79,142,247,0.2);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+      font-size: 22px;
+    }
+    .drop-main { font-size: 14.5px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+    .drop-sub  { font-size: 12.5px; color: var(--muted); }
+    .drop-sub span { color: var(--accent); }
+
+    /* ── file name display ── */
+    .file-chosen {
+      display: none;
+      margin-top: 14px;
+      align-items: center; gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(52,211,153,0.07);
+      border: 1px solid rgba(52,211,153,0.2);
+    }
+    .file-chosen.visible { display: flex; }
+    .file-chosen-name { font-size: 13px; color: var(--success); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-remove { font-size: 18px; color: var(--muted); cursor: pointer; line-height: 1; flex-shrink: 0; }
+    .file-remove:hover { color: #f87171; }
+
+    /* ── submit button ── */
+    .btn-analyze {
+      margin-top: 20px;
+      width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px;
+      border: none; border-radius: 12px; cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(79,142,247,0.35);
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+    .btn-analyze:hover  { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(79,142,247,0.45); }
+    .btn-analyze:active { transform: translateY(0); }
+    .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-arrow { font-size: 18px; transition: transform 0.2s; }
+    .btn-analyze:hover .btn-arrow { transform: translateX(4px); }
+
+    /* ── loading overlay ── */
+    .loading-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(10,14,26,0.88);
+      backdrop-filter: blur(8px);
+      flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 600; color: var(--text); }
+    .loading-sub  { font-size: 13px; color: var(--muted); }
+
+    /* ── supported formats ── */
+    .formats {
+      margin-top: 18px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .format-tag {
+      padding: 3px 8px; border-radius: 5px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Analyzing Student Data...</div>
+  <div class="loading-sub">Running statistical analysis & generating visualizations</div>
+</div>
+
+<div class="page">
+
+  <div class="badge">
+    <div class="badge-dot"></div>
+    Data Science Mini Project
+  </div>
+
+  <h1 class="hero-title">
+    <span class="line1">Student Performance</span>
+    <span class="line2">Analysis & Visualization</span>
+  </h1>
+
+  <p class="hero-sub">
+    Upload your student dataset and get instant insights — statistical summaries,
+    correlation analysis, rankings, and rich visualizations.
+  </p>
+
+  <div class="features">
+    <div class="feature-pill"><span class="icon">🧹</span> Data Cleaning</div>
+    <div class="feature-pill"><span class="icon">📊</span> Statistical Analysis</div>
+    <div class="feature-pill"><span class="icon">🔗</span> Correlation</div>
+    <div class="feature-pill"><span class="icon">🏆</span> Student Ranking</div>
+    <div class="feature-pill"><span class="icon">📧</span> Email Alerts</div>
+    <div class="feature-pill"><span class="icon">📋</span> Class Summary Card</div>
+    <div class="feature-pill"><span class="icon">⚖️</span> Compare 2 Files</div>
+    <div class="feature-pill"><span class="icon">🪪</span> Report Cards</div>
+  </div>
+
+  <div class="upload-card">
+    <div class="card-label">Upload Dataset</div>
+    <div class="card-desc">Accepts Excel files with student marks, attendance and grade data</div>
+
+    <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" name="file" id="fileInput" accept=".xlsx,.xls,.csv" required />
+        <div class="drop-icon">📂</div>
+        <div class="drop-main">Drag & drop your file here</div>
+        <div class="drop-sub">or <span>browse to upload</span></div>
+      </div>
+
+      <div class="file-chosen" id="fileChosen">
+        <span>✅</span>
+        <span class="file-chosen-name" id="fileChosenName"></span>
+        <span class="file-remove" id="fileRemove" title="Remove">✕</span>
+      </div>
+
+      <button type="submit" class="btn-analyze" id="analyzeBtn" disabled>
+        Analyze Data <span class="btn-arrow">→</span>
+      </button>
+    </form>
+
+    <div class="formats">
+      Supported formats:
+      <span class="format-tag">.xlsx</span>
+      <span class="format-tag">.xls</span>
+      <span class="format-tag">.csv</span>
+    </div>
+  
+  <!-- ── Comparison Mode Card ── -->
+  <div class="upload-card" style="margin-top:20px">
+    <div class="card-label">⚖️ Comparison Mode</div>
+    <div class="card-desc">Upload two Excel files to compare classes or batches side-by-side</div>
+
+    <form action="/compare" method="post" enctype="multipart/form-data" id="compareForm">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <!-- File A -->
+        <div class="drop-zone" id="dropZoneA" style="padding:24px">
+          <input type="file" name="file1" id="fileInputA" accept=".xlsx,.xls,.csv" required />
+          <div class="drop-icon" style="width:36px;height:36px;font-size:16px;margin-bottom:8px">📂</div>
+          <div class="drop-main" style="font-size:13px">File A — drag or <span style="color:var(--accent)">browse</span></div>
+        </div>
+        <div class="file-chosen" id="fileChosenA">
+          <span>✅</span>
+          <span class="file-chosen-name" id="fileChosenNameA"></span>
+          <span class="file-remove" id="fileRemoveA" title="Remove">✕</span>
+        </div>
+
+        <!-- File B -->
+        <div class="drop-zone" id="dropZoneB" style="padding:24px">
+          <input type="file" name="file2" id="fileInputB" accept=".xlsx,.xls,.csv" required />
+          <div class="drop-icon" style="width:36px;height:36px;font-size:16px;margin-bottom:8px">📂</div>
+          <div class="drop-main" style="font-size:13px">File B — drag or <span style="color:var(--accent)">browse</span></div>
+        </div>
+        <div class="file-chosen" id="fileChosenB">
+          <span>✅</span>
+          <span class="file-chosen-name" id="fileChosenNameB"></span>
+          <span class="file-remove" id="fileRemoveB" title="Remove">✕</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-analyze" id="compareBtn" disabled style="background:linear-gradient(135deg,#a78bfa,#4f8ef7);margin-top:16px">
+        Compare Files <span class="btn-arrow">→</span>
+      </button>
+    </form>
+  </div>
+
+
+</div>
+
+<script>
+  const fileInput   = document.getElementById('fileInput');
+  const fileChosen  = document.getElementById('fileChosen');
+  const fileChosenName = document.getElementById('fileChosenName');
+  const fileRemove  = document.getElementById('fileRemove');
+  const analyzeBtn  = document.getElementById('analyzeBtn');
+  const dropZone    = document.getElementById('dropZone');
+  const uploadForm  = document.getElementById('uploadForm');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) {
+      showFile(fileInput.files[0].name);
+    }
+  });
+
+  fileRemove.addEventListener('click', () => {
+    fileInput.value = '';
+    fileChosen.classList.remove('visible');
+    analyzeBtn.disabled = true;
+  });
+
+  ['dragover','dragenter'].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('dragging'); })
+  );
+  ['dragleave','drop'].forEach(evt =>
+    dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('dragging'); })
+  );
+  dropZone.addEventListener('drop', e => {
+    const files = e.dataTransfer.files;
+    if (files.length) {
+      // Manually assign to input (Chrome/Firefox workaround)
+      const dt = new DataTransfer();
+      dt.items.add(files[0]);
+      fileInput.files = dt.files;
+      showFile(files[0].name);
+    }
+  });
+
+  uploadForm.addEventListener('submit', () => {
+    loadingOverlay.classList.add('show');
+  });
+
+  function showFile(name) {
+    fileChosenName.textContent = name;
+    fileChosen.classList.add('visible');
+    analyzeBtn.disabled = false;
+  }
+
+  /* ── Comparison form ── */
+  function setupCompare(inputId, chosenId, nameId, removeId, btnId) {
+    const inp = document.getElementById(inputId);
+    const cho = document.getElementById(chosenId);
+    const nam = document.getElementById(nameId);
+    const rem = document.getElementById(removeId);
+
+    function checkEnableBtn() {
+      const a = document.getElementById('fileInputA').files.length;
+      const b = document.getElementById('fileInputB').files.length;
+      document.getElementById('compareBtn').disabled = !(a && b);
+    }
+    inp.addEventListener('change', () => {
+      if (inp.files.length) { nam.textContent = inp.files[0].name; cho.classList.add('visible'); }
+      checkEnableBtn();
+    });
+    rem.addEventListener('click', () => { inp.value=''; cho.classList.remove('visible'); checkEnableBtn(); });
+  }
+
+  setupCompare('fileInputA','fileChosenA','fileChosenNameA','fileRemoveA','compareBtn');
+  setupCompare('fileInputB','fileChosenB','fileChosenNameB','fileRemoveB','compareBtn');
+
+  document.getElementById('compareForm').addEventListener('submit', () => {
+    loadingOverlay.classList.add('show');
+    document.querySelector('.loading-text').textContent = 'Comparing Datasets…';
+  });
+
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparison — Student Performance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a; --surface: #0f1526; --card: #141c30; --card2: #18213a;
+      --border: #1e2a44; --border2: #253452;
+      --accent: #4f8ef7; --accent2: #a78bfa; --success: #34d399;
+      --warn: #fbbf24; --danger: #f87171; --text: #e2e8f0; --muted: #64748b;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 16px 32px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px);
+    }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; font-size: 13px;
+      color: var(--muted); border: 1px solid var(--border);
+      text-decoration: none; transition: all .15s;
+    }
+    .back-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .content { max-width: 1300px; margin: 0 auto; padding: 36px 24px 60px; }
+
+    .page-heading { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+    .page-sub { font-size: 13px; color: var(--muted); margin-bottom: 32px; }
+
+    /* Labels */
+    .col-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .col-label {
+      background: var(--card2); border: 1px solid var(--border2); border-radius: 12px;
+      padding: 14px 18px; display: flex; align-items: center; gap: 10px;
+    }
+    .col-label-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .col-label-name { font-size: 13px; font-weight: 600; }
+    .col-label-file { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+
+    /* Comparison grid */
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+
+    .metric-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .metric-icon { font-size: 18px; }
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .metric-row { display: flex; gap: 12px; margin-top: 4px; }
+    .metric-val {
+      flex: 1; background: var(--card2); border-radius: 9px;
+      padding: 10px 14px; font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800;
+      text-align: center;
+    }
+    .metric-val small { display: block; font-size: 10px; font-family: 'DM Sans', sans-serif; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    .metric-val.winner { border: 1px solid rgba(52,211,153,.35); color: var(--success); }
+    .metric-val.loser  { border: 1px solid rgba(100,116,139,.2); color: var(--muted); }
+    .metric-val.neutral { border: 1px solid var(--border2); }
+
+    .section-title {
+      font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700;
+      margin: 36px 0 16px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* Graph compare */
+    .graph-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .graph-panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden;
+    }
+    .graph-panel-hdr {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .graph-panel-hdr .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .graph-panel img { width: 100%; display: block; }
+
+    /* At-risk comparison table */
+    .at-risk-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .ar-panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .ar-panel-hdr { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { padding: 10px 12px; text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .badge-sev { padding: 3px 9px; border-radius: 100px; font-size: 11px; font-weight: 600; }
+    .badge-critical { background: rgba(248,113,113,.15); color: var(--danger); }
+    .badge-danger   { background: rgba(251,146,60,.15);  color: #fb923c; }
+    .badge-warning  { background: rgba(251,191,36,.15);  color: var(--warn); }
+
+    @media (max-width: 700px) {
+      .cmp-grid, .graph-compare, .at-risk-compare, .col-labels { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">⚖️ Comparison Mode</div>
+  <a href="/" class="back-btn">← Upload New File</a>
+</div>
+
+<div class="content">
+  <div class="page-heading">Class Comparison Report</div>
+  <div class="page-sub">Side-by-side statistical comparison of two uploaded datasets</div>
+
+  <!-- File labels -->
+  <div class="col-labels">
+    <div class="col-label">
+      <div class="col-label-dot" style="background:#4f8ef7"></div>
+      <div>
+        <div class="col-label-name">File A</div>
+        <div class="col-label-file">{{ label1 }}</div>
+      </div>
+    </div>
+    <div class="col-label">
+      <div class="col-label-dot" style="background:#a78bfa"></div>
+      <div>
+        <div class="col-label-name">File B</div>
+        <div class="col-label-file">{{ label2 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key metrics grid -->
+  <div class="section-title">📊 Key Metrics</div>
+  <div class="cmp-grid">
+
+    {% macro metcard(icon, label, v1, v2, higher_is_better=True) %}
+    {% set w1 = (v1 > v2) if higher_is_better else (v1 < v2) %}
+    {% set w2 = (v2 > v1) if higher_is_better else (v2 < v1) %}
+    <div class="metric-card">
+      <div class="metric-icon">{{ icon }}</div>
+      <div class="metric-label">{{ label }}</div>
+      <div class="metric-row">
+        <div class="metric-val {% if v1 == v2 %}neutral{% elif w1 %}winner{% else %}loser{% endif %}">
+          {{ v1 }}<small>File A</small>
+        </div>
+        <div class="metric-val {% if v1 == v2 %}neutral{% elif w2 %}winner{% else %}loser{% endif %}">
+          {{ v2 }}<small>File B</small>
+        </div>
+      </div>
+    </div>
+    {% endmacro %}
+
+    {{ metcard("👥", "Total Students",    stats1.total_students, stats2.total_students) }}
+    {% if stats1.avg_score is not none and stats2.avg_score is not none %}
+    {{ metcard("📊", "Class Average",     stats1.avg_score,      stats2.avg_score) }}
+    {% endif %}
+    {% if stats1.top_score is not none and stats2.top_score is not none %}
+    {{ metcard("🏆", "Top Score",         stats1.top_score,      stats2.top_score) }}
+    {% endif %}
+    {% if stats1.pass_rate is not none and stats2.pass_rate is not none %}
+    {{ metcard("✅", "Pass Rate (%)",     stats1.pass_rate,      stats2.pass_rate) }}
+    {% endif %}
+    {% if stats1.avg_attendance is not none and stats2.avg_attendance is not none %}
+    {{ metcard("📅", "Avg Attendance (%)", stats1.avg_attendance, stats2.avg_attendance) }}
+    {% endif %}
+    {{ metcard("⚠️", "At-Risk Students", stats1.at_risk_count,  stats2.at_risk_count, False) }}
+  </div>
+
+  <!-- Graph comparisons -->
+  {% set graph_pairs = [
+    ("graph1", "📉 Attendance vs Performance"),
+    ("graph2", "📚 Subject Averages"),
+    ("graph3", "🎓 Grade Distribution"),
+    ("graph4", "📊 Attendance Distribution"),
+    ("graph6", "⭐ Top 10 Students"),
+    ("graph7", "🚨 At-Risk Chart"),
+    ("graph8", "📈 Subject Topper Comparison"),
+  ] %}
+
+  {% for gname, gtitle in graph_pairs %}
+  <div class="section-title">{{ gtitle }}</div>
+  <div class="graph-compare" style="margin-bottom:24px">
+    <div class="graph-panel">
+      <div class="graph-panel-hdr"><div class="dot" style="background:#4f8ef7"></div> File A — {{ label1 }}</div>
+      <img src="/static/graphs/{{ gname }}_cmp1.png?v={{ ts }}" alt="{{ gtitle }} A" />
+    </div>
+    <div class="graph-panel">
+      <div class="graph-panel-hdr"><div class="dot" style="background:#a78bfa"></div> File B — {{ label2 }}</div>
+      <img src="/static/graphs/{{ gname }}_cmp2.png?v={{ ts }}" alt="{{ gtitle }} B" />
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- At-risk detail tables -->
+  {% if stats1.at_risk or stats2.at_risk %}
+  <div class="section-title">⚠️ At-Risk Student Details</div>
+  <div class="at-risk-compare" style="margin-bottom:40px">
+    <div class="ar-panel">
+      <div class="ar-panel-hdr" style="color:var(--accent)">📂 File A — {{ label1 }} ({{ stats1.at_risk|length }} at-risk)</div>
+      <table>
+        <thead><tr><th>Name</th><th>Total</th><th>Attendance</th><th>Severity</th></tr></thead>
+        <tbody>
+          {% for s in stats1.at_risk %}
+          <tr>
+            <td>{{ s.name }}</td>
+            <td style="color:{{ 'var(--danger)' if s.total != 'N/A' and s.total < 40 else 'var(--text)' }}">{{ s.total }}</td>
+            <td>{{ s.attendance }}%</td>
+            <td><span class="badge-sev badge-{{ s.severity }}">{{ s.severity | capitalize }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--success);padding:16px 12px">🎉 No at-risk students</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="ar-panel">
+      <div class="ar-panel-hdr" style="color:var(--accent2)">📂 File B — {{ label2 }} ({{ stats2.at_risk|length }} at-risk)</div>
+      <table>
+        <thead><tr><th>Name</th><th>Total</th><th>Attendance</th><th>Severity</th></tr></thead>
+        <tbody>
+          {% for s in stats2.at_risk %}
+          <tr>
+            <td>{{ s.name }}</td>
+            <td style="color:{{ 'var(--danger)' if s.total != 'N/A' and s.total < 40 else 'var(--text)' }}">{{ s.total }}</td>
+            <td>{{ s.attendance }}%</td>
+            <td><span class="badge-sev badge-{{ s.severity }}">{{ s.severity | capitalize }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--success);padding:16px 12px">🎉 No at-risk students</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>
